@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Панель управления — BuildCore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">
+        <img src="images/logo.svg" width="42" height="42" alt="Логотип BuildCore">
+        <span>BuildCore</span>
+      </a>
+      <nav class="site-nav" aria-label="Основное меню">
+        <ul>
+          <li><a href="index.html">Главная</a></li>
+          <li><a href="catalog.html">Каталог</a></li>
+          <li><a href="cart.html">Сборка</a></li>
+          <li><a href="contacts.html">Контакты</a></li>
+          <li class="nav-bd-item" id="nav-bd" hidden>
+            <a href="admin.html" aria-current="page">БД</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel" id="admin-login-panel">
+      <div class="page-intro" style="padding-top: 0;">
+        <h1>Вход в панель</h1>
+        <p>Доступ только для сотрудников магазина.</p>
+      </div>
+      <form id="admin-login-form" class="auth-form">
+        <div class="field">
+          <label for="admin-login">Email</label>
+          <input id="admin-login" type="email" required placeholder="admin@buildcore.local" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="admin-password">Пароль</label>
+          <input id="admin-password" type="password" required minlength="4" autocomplete="current-password">
+        </div>
+        <button class="button button-primary" type="submit">Войти</button>
+        <p class="form-status" data-admin-login-status></p>
+      </form>
+    </section>
+
+    <div id="admin-dashboard" hidden>
+      <div class="db-toolbar">
+        <div class="db-stats">
+          <div class="db-stat">
+            <span class="muted">Клиенты</span>
+            <strong data-stat-users>0</strong>
+          </div>
+          <div class="db-stat">
+            <span class="muted">Заявки</span>
+            <strong data-stat-orders>0</strong>
+          </div>
+          <div class="db-stat">
+            <span class="muted">Обратная связь</span>
+            <strong data-stat-feedback>0</strong>
+          </div>
+          <div class="db-stat">
+            <span class="muted">Сумма заявок</span>
+            <strong data-stat-total>0 ₽</strong>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="button button-secondary" id="reload-admin">Обновить</button>
+        </div>
+      </div>
+      <p class="form-status" data-admin-status></p>
+
+      <section class="section db-section">
+        <h2 class="section-title">users</h2>
+        <div class="panel db-panel">
+          <div class="db-scroll">
+            <table class="build-table db-table">
+              <thead>
+                <tr>
+                  <th scope="col">id</th>
+                  <th scope="col">name</th>
+                  <th scope="col">email</th>
+                  <th scope="col">role</th>
+                  <th scope="col">created_at</th>
+                </tr>
+              </thead>
+              <tbody id="users-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section db-section">
+        <h2 class="section-title">orders</h2>
+        <div class="panel db-panel">
+          <div class="db-scroll">
+            <table class="build-table db-table">
+              <thead>
+                <tr>
+                  <th scope="col">id</th>
+                  <th scope="col">user</th>
+                  <th scope="col">phone</th>
+                  <th scope="col">total</th>
+                  <th scope="col">items</th>
+                  <th scope="col">created_at</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section db-section">
+        <h2 class="section-title">feedback</h2>
+        <div class="panel db-panel">
+          <div class="db-scroll">
+            <table class="build-table db-table">
+              <thead>
+                <tr>
+                  <th scope="col">id</th>
+                  <th scope="col">name</th>
+                  <th scope="col">email</th>
+                  <th scope="col">topic</th>
+                  <th scope="col">message</th>
+                  <th scope="col">created_at</th>
+                </tr>
+              </thead>
+              <tbody id="feedback-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>BuildCore · подбор комплектующих для компьютера</p>
+      <p>Собери мощный ПК без угадываний</p>
+    </div>
+  </footer>
+
+  <script src="js/products.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function getSession() {
+      try {
+        return JSON.parse(localStorage.getItem("buildcore_session") || "null");
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setSession(user) {
+      if (user) localStorage.setItem("buildcore_session", JSON.stringify(user));
+      else localStorage.removeItem("buildcore_session");
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showDashboard(show) {
+      document.getElementById("admin-login-panel").hidden = show;
+      document.getElementById("admin-dashboard").hidden = !show;
+      document.body.classList.toggle("admin-logged-in", show);
+      const navBd = document.getElementById("nav-bd");
+      if (navBd) navBd.hidden = !show;
+      const chip = document.querySelector("[data-user-chip]");
+      if (chip) {
+        chip.hidden = true;
+        chip.textContent = "";
+      }
+    }
+
+    function authHeaders() {
+      const session = getSession();
+      const headers = { "Content-Type": "application/json" };
+      if (session && session.token) headers.Authorization = "Bearer " + session.token;
+      return headers;
+    }
+
+    async function loadAdminData() {
+      const session = getSession();
+      const status = document.querySelector("[data-admin-status]");
+      if (!session || !session.is_admin || !session.token) {
+        showDashboard(false);
+        return;
+      }
+      status.textContent = "Загрузка…";
+      status.className = "form-status";
+      try {
+        const headers = authHeaders();
+        const [usersResp, ordersResp, feedbackResp] = await Promise.all([
+          fetch("/api/users", { headers: headers, credentials: "include" }),
+          fetch("/api/orders", { headers: headers, credentials: "include" }),
+          fetch("/api/feedback", { headers: headers, credentials: "include" }),
+        ]);
+        if (!usersResp.ok || !ordersResp.ok || !feedbackResp.ok) {
+          throw new Error("Нет доступа или сервер недоступен");
+        }
+        const usersData = await usersResp.json();
+        const ordersData = await ordersResp.json();
+        const feedbackData = await feedbackResp.json();
+        const users = usersData.users || [];
+        const orders = ordersData.orders || [];
+        const feedback = feedbackData.feedback || [];
+        const total = orders.reduce(function (sum, order) {
+          return sum + (Number(order.total) || 0);
+        }, 0);
+
+        document.querySelector("[data-stat-users]").textContent = String(users.length);
+        document.querySelector("[data-stat-orders]").textContent = String(orders.length);
+        document.querySelector("[data-stat-feedback]").textContent = String(feedback.length);
+        document.querySelector("[data-stat-total]").textContent =
+          new Intl.NumberFormat("ru-RU").format(total) + " ₽";
+
+        document.getElementById("users-body").innerHTML = users
+          .map(function (user) {
+            return (
+              "<tr>" +
+              "<td>" + escapeHtml(user.id) + "</td>" +
+              "<td>" + escapeHtml(user.name) + "</td>" +
+              "<td>" + escapeHtml(user.email) + "</td>" +
+              "<td>" + (user.is_admin ? "admin" : "client") + "</td>" +
+              "<td>" + escapeHtml(user.created_at) + "</td>" +
+              "</tr>"
+            );
+          })
+          .join("") || "<tr><td colspan='5'>Пусто</td></tr>";
+
+        document.getElementById("orders-body").innerHTML = orders
+          .map(function (order) {
+            const items = (order.items || [])
+              .map(function (item) { return escapeHtml(item.name) + " ×" + escapeHtml(item.qty); })
+              .join(", ");
+            return (
+              "<tr>" +
+              "<td>" + escapeHtml(order.id) + "</td>" +
+              "<td>" + escapeHtml(order.user_name || order.user_id) + "<br><span class='muted'>" + escapeHtml(order.user_email || "") + "</span></td>" +
+              "<td>" + escapeHtml(order.phone) + "</td>" +
+              "<td>" + new Intl.NumberFormat("ru-RU").format(order.total) + " ₽</td>" +
+              "<td>" + (items || "—") + "</td>" +
+              "<td>" + escapeHtml(order.created_at) + "</td>" +
+              "</tr>"
+            );
+          })
+          .join("") || "<tr><td colspan='6'>Пусто</td></tr>";
+
+        document.getElementById("feedback-body").innerHTML = feedback
+          .map(function (item) {
+            const msg = escapeHtml(item.message || "");
+            return (
+              "<tr>" +
+              "<td>" + escapeHtml(item.id) + "</td>" +
+              "<td>" + escapeHtml(item.name) + "</td>" +
+              "<td>" + escapeHtml(item.email) + "</td>" +
+              "<td>" + escapeHtml(item.topic || "—") + "</td>" +
+              "<td style='white-space:normal;max-width:28rem'>" + msg + "</td>" +
+              "<td>" + escapeHtml(item.created_at) + "</td>" +
+              "</tr>"
+            );
+          })
+          .join("") || "<tr><td colspan='6'>Пусто</td></tr>";
+
+        status.textContent = "База загружена";
+        status.className = "form-status is-ok";
+      } catch (error) {
+        status.textContent = error.message || "Ошибка загрузки";
+        status.className = "form-status is-error";
+      }
+    }
+
+    document.getElementById("admin-login-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const status = document.querySelector("[data-admin-login-status]");
+      status.textContent = "Проверяем…";
+      status.className = "form-status";
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            email: document.getElementById("admin-login").value.trim(),
+            password: document.getElementById("admin-password").value,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof data.detail === "string" ? data.detail : "Неверный логин или пароль");
+        }
+        if (!data.user.is_admin) {
+          throw new Error("Этот аккаунт не является сотрудником");
+        }
+        setSession(Object.assign({}, data.user, { token: data.token }));
+        status.textContent = "Вход выполнен";
+        status.className = "form-status is-ok";
+        showDashboard(true);
+        loadAdminData();
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = "form-status is-error";
+      }
+    });
+
+    document.getElementById("reload-admin").addEventListener("click", loadAdminData);
+
+    document.addEventListener("click", function (event) {
+      const toggle = event.target.closest("[data-auth-toggle]");
+      if (!toggle) return;
+      const wasAdmin = document.body.classList.contains("admin-logged-in");
+      setTimeout(function () {
+        const session = getSession();
+        if (!session || !session.is_admin) {
+          if (wasAdmin) {
+            location.href = "index.html";
+            return;
+          }
+          showDashboard(false);
+        }
+      }, 0);
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const session = getSession();
+      if (session && session.is_admin) {
+        showDashboard(true);
+        loadAdminData();
+      } else {
+        showDashboard(false);
+      }
+    });
+  </script>
+</body>
+</html>
